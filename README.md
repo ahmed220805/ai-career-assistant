@@ -268,6 +268,15 @@ Steps:
 
 Demo login (public deployment only): `demo@career.ai` / `Demo1234`.
 
+### Live deployment
+
+- **Web app:** <https://ai-career-assistant-web.onrender.com>
+- **API / health:** <https://ai-career-assistant-api-zo8n.onrender.com/health>
+- **Source:** <https://github.com/ahmed220805/ai-career-assistant>
+
+`.python-version` pins Python 3.11.9 so Render installs prebuilt dependency
+wheels instead of compiling them from source.
+
 Free-tier caveats: Render web services sleep after inactivity, so the first
 request after a pause can take ~30–60 seconds. Uploaded files live on the
 service’s ephemeral filesystem and are lost on restart; the database is

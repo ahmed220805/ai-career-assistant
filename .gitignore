@@ -17,6 +17,7 @@ coverage/
 htmlcov/
 bandit-report.json
 pip-audit-report.txt
+.neon/
 
 # Local MySQL instance data and runtime files
 database/mysql/data/
