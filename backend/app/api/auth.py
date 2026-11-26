@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import logging
 import re
 from datetime import datetime, timedelta, timezone
+from urllib.parse import quote
 
 from fastapi import APIRouter, Request, Response
 from sqlalchemy import select
@@ -15,12 +17,14 @@ from app.core.security import (
     hash_token, random_token, verify_password,
 )
 from app.models.entities import PasswordResetToken, RefreshToken, User, UserProfile
+from app.services.email import EmailDeliveryError, send_password_reset_email
 from app.schemas.schemas import (
     ForgotPasswordRequest, LoginRequest, MessageOut, RefreshRequest,
     RegisterRequest, ResetPasswordRequest, TokenPair,
 )
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+logger = logging.getLogger(__name__)
 
 
 @router.post("/register", response_model=TokenPair, status_code=201)
@@ -95,6 +99,9 @@ def logout(payload: RefreshRequest, db: DbDep, authorization: str | None = None)
 
 @router.post("/forgot-password", response_model=MessageOut)
 def forgot_password(payload: ForgotPasswordRequest, db: DbDep, request: Request, response: Response) -> MessageOut:
+    # Fail before any account lookup so the response reveals nothing about the address.
+    if not settings.email_configured and not settings.debug:
+        raise AppError(503, "Password reset email is not configured on this deployment.", "email_not_configured")
     email = str(payload.email).lower().strip()
     user = db.scalar(select(User).where(User.email == email))
     # Always return the same message to avoid account enumeration.
@@ -106,8 +113,17 @@ def forgot_password(payload: ForgotPasswordRequest, db: DbDep, request: Request,
         ))
         log_activity(db, user.id, "password_reset_requested", request=request)
         db.commit()
-        # Production sends this by email. In development only, expose it in a
-        # response header so the reset flow can be tested without SMTP.
+        if settings.email_configured:
+            origin = settings.frontend_origin.rstrip("/")
+            reset_url = f"{origin}/reset-password?token={quote(raw)}"
+            try:
+                send_password_reset_email(email, reset_url)
+            except EmailDeliveryError:
+                # Do not disclose whether the address exists in production.
+                logger.warning("Reset email could not be delivered for a request")
+                if settings.debug:
+                    raise AppError(503, "Could not send the reset email.", "email_delivery_failed")
+        # Development-only convenience for exercising the flow without SMTP.
         if settings.debug:
             response.headers["X-Dev-Reset-Token"] = raw
     else:

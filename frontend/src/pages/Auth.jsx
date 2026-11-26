@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Eye, EyeOff, KeyRound, Mail, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -139,9 +139,7 @@ export function Register() {
 export function ForgotPassword() {
   const [email, setEmail] = useState('')
   const [devToken, setDevToken] = useState('')
-  const [newPassword, setNewPassword] = useState('')
   const [sent, setSent] = useState(false)
-  const [done, setDone] = useState(false)
   const [busy, setBusy] = useState(false)
   const toast = useToast()
 
@@ -153,21 +151,11 @@ export function ForgotPassword() {
       const token = res.headers['x-dev-reset-token']
       if (token) setDevToken(token)
       setSent(true)
-      toast('If this email is registered, a reset link has been sent.')
-    } catch (err) { toast(getErrorMessage(err), 'error') } finally { setBusy(false) }
-  }
-  const reset = async (e) => {
-    e.preventDefault()
-    setBusy(true)
-    try {
-      await api.post('/auth/reset-password', { token: devToken, new_password: newPassword })
-      setDone(true)
-      toast('Password reset successfully. You can now sign in.')
     } catch (err) { toast(getErrorMessage(err), 'error') } finally { setBusy(false) }
   }
 
   return (
-    <AuthShell title={done ? 'Password updated' : 'Reset your password'} subtitle={done ? 'You can now sign in with your new password.' : 'We will help you regain access to your account.'}
+    <AuthShell title="Reset your password" subtitle="Enter your email and we'll send you a secure reset link."
       footer={<Link to="/login" className="inline-flex items-center gap-1 font-bold text-primary-600 hover:underline"><ArrowLeft size={14} /> Back to sign in</Link>}>
       {!sent ? (
         <form onSubmit={requestReset} className="space-y-4">
@@ -175,17 +163,70 @@ export function ForgotPassword() {
             onChange={(e) => setEmail(e.target.value)} />
           <button className="btn-primary w-full py-3" disabled={busy}>{busy ? 'Sending…' : 'Send reset link'}</button>
         </form>
-      ) : !done ? (
-        <form onSubmit={reset} className="space-y-4">
-          <div className="rounded-xl bg-primary-50 p-3 text-xs leading-relaxed text-primary-800">
-            In local development mode the reset token is shown below instead of being emailed.
-            <code className="mt-2 block break-all rounded-lg bg-white p-2 text-[10px] text-ink">{devToken || 'No token returned (check the email your deployment sends).'}</code>
+      ) : (
+        <div className="space-y-4">
+          <div className="rounded-xl border border-primary-100 bg-primary-50 p-4 text-sm leading-relaxed text-primary-800">
+            <p className="font-bold">Check your inbox</p>
+            <p className="mt-1">If that email is registered, a reset link is on its way. It expires in 30 minutes.</p>
           </div>
+          {devToken && (
+            <div className="rounded-xl bg-slate-100 p-3 text-xs leading-relaxed text-slate-700">
+              Local development mode: the email was not sent. Use this link instead:
+              <Link className="mt-2 block break-all font-bold text-primary-600 hover:underline"
+                to={`/reset-password?token=${encodeURIComponent(devToken)}`}>Open reset page</Link>
+            </div>
+          )}
+          <button className="btn-outline w-full py-3" onClick={() => { setSent(false); setDevToken('') }}>Use a different email</button>
+        </div>
+      )}
+    </AuthShell>
+  )
+}
+
+export function ResetPassword() {
+  const [params] = useSearchParams()
+  const token = params.get('token') || ''
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false)
+  const toast = useToast()
+
+  const reset = async (e) => {
+    e.preventDefault()
+    if (newPassword !== confirmPassword) { toast('Passwords do not match.', 'error'); return }
+    if (!/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+      toast('Use at least one letter and one number.', 'error'); return
+    }
+    setBusy(true)
+    try {
+      await api.post('/auth/reset-password', { token, new_password: newPassword })
+      setDone(true)
+      toast('Password reset successfully. You can now sign in.')
+    } catch (err) { toast(getErrorMessage(err), 'error') } finally { setBusy(false) }
+  }
+
+  if (!token) {
+    return (
+      <AuthShell title="Invalid reset link" subtitle="This link is missing its reset token."
+        footer={<Link to="/forgot-password" className="inline-flex items-center gap-1 font-bold text-primary-600 hover:underline"><ArrowLeft size={14} /> Request a new link</Link>}>
+        <Link to="/forgot-password" className="btn-primary w-full py-3">Request a new link</Link>
+      </AuthShell>
+    )
+  }
+
+  return (
+    <AuthShell title={done ? 'Password updated' : 'Choose a new password'} subtitle={done ? 'You can now sign in with your new password.' : 'Use at least 8 characters, including a letter and a number.'}
+      footer={<Link to="/login" className="inline-flex items-center gap-1 font-bold text-primary-600 hover:underline"><ArrowLeft size={14} /> Back to sign in</Link>}>
+      {done ? <Link to="/login" className="btn-primary w-full py-3">Go to sign in</Link> : (
+        <form onSubmit={reset} className="space-y-4">
           <Field icon={KeyRound} label="New password" type="password" required minLength={8} value={newPassword}
             placeholder="At least 8 characters with a number" onChange={(e) => setNewPassword(e.target.value)} />
-          <button className="btn-primary w-full py-3" disabled={busy || !devToken}>{busy ? 'Resetting…' : 'Set new password'}</button>
+          <Field icon={KeyRound} label="Confirm password" type="password" required minLength={8} value={confirmPassword}
+            placeholder="Re-enter your new password" onChange={(e) => setConfirmPassword(e.target.value)} />
+          <button className="btn-primary w-full py-3" disabled={busy}>{busy ? 'Resetting…' : 'Set new password'}</button>
         </form>
-      ) : <Link to="/login" className="btn-primary w-full py-3">Go to sign in</Link>}
+      )}
     </AuthShell>
   )
 }

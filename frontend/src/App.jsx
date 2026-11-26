@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react'
 import { useAuth } from './context/AuthContext'
 import AppLayout from './components/Layout'
 import Landing from './pages/Landing'
-import { ForgotPassword, Login, Register } from './pages/Auth'
+import { ForgotPassword, Login, Register, ResetPassword } from './pages/Auth'
 import Dashboard from './pages/Dashboard'
 import Profile from './pages/Profile'
 import { ResumeManagement, ResumeUpload } from './pages/Resumes'
@@ -33,6 +33,7 @@ export default function App() {
       <Route path="/login" element={<Guest><Login /></Guest>} />
       <Route path="/register" element={<Guest><Register /></Guest>} />
       <Route path="/forgot-password" element={<Guest><ForgotPassword /></Guest>} />
+      <Route path="/reset-password" element={<Guest><ResetPassword /></Guest>} />
       <Route path="/app" element={<Protected><AppLayout /></Protected>}>
         <Route index element={<Navigate to="/app/dashboard" replace />} />
         <Route path="dashboard" element={<Dashboard />} />

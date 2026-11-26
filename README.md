@@ -268,6 +268,24 @@ Steps:
 
 Demo login (public deployment only): `demo@career.ai` / `Demo1234`.
 
+#### Password reset email
+
+The forgot-password flow sends a real, single-use 30-minute link to
+`FRONTEND_ORIGIN/reset-password`. Configure these environment variables on the
+**API** service (Gmail defaults are already set):
+
+| Variable | Value |
+| --- | --- |
+| `SMTP_USER` | Sender Gmail address |
+| `SMTP_PASSWORD` | 16-character Gmail **App Password** (not the account password) |
+| `SMTP_FROM_EMAIL` | Usually the same as `SMTP_USER` |
+| `FRONTEND_ORIGIN` | Must match the deployed frontend origin used in the link |
+
+Enable 2-Step Verification, then create an App Password at
+<https://myaccount.google.com/apppasswords>. With `DEBUG=false`, an
+unconfigured SMTP returns a clear `503 email_not_configured` instead of
+falsely claiming that a message was sent.
+
 ### Live deployment
 
 - **Web app:** <https://ai-career-assistant-web.onrender.com>

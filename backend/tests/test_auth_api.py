@@ -125,6 +125,57 @@ def test_forgot_and_reset_password_flow(client, make_user):
         assert db.query(PasswordResetToken).filter(PasswordResetToken.used_at.isnot(None)).count() == 1
 
 
+def test_forgot_password_sends_email_when_configured(client, make_user, monkeypatch):
+    from app.api import auth as auth_module
+    from app.core.config import settings
+
+    sent = {}
+
+    def fake_send(to_email, reset_url):
+        sent["to"] = to_email
+        sent["url"] = reset_url
+
+    monkeypatch.setattr(settings, "smtp_user", "sender@example.com")
+    monkeypatch.setattr(settings, "smtp_password", "app-password")
+    monkeypatch.setattr(settings, "frontend_origin", "https://app.example.com")
+    monkeypatch.setattr(auth_module, "send_password_reset_email", fake_send)
+    user = make_user()
+
+    resp = client.post("/api/auth/forgot-password", json={"email": user["email"]})
+    assert resp.status_code == 200
+    assert sent["to"] == user["email"]
+    assert sent["url"].startswith("https://app.example.com/reset-password?token=")
+    assert len(sent["url"].split("token=")[1]) > 20
+
+
+def test_forgot_password_reports_unconfigured_email_in_production(client, monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "debug", False)
+    monkeypatch.setattr(settings, "smtp_user", "")
+    monkeypatch.setattr(settings, "smtp_password", "")
+    resp = client.post("/api/auth/forgot-password", json={"email": "nobody@example.com"})
+    assert resp.status_code == 503
+    assert _err(resp)["code"] == "email_not_configured"
+
+
+def test_forgot_password_surfaces_delivery_failure_in_debug(client, make_user, monkeypatch):
+    from app.api import auth as auth_module
+    from app.core.config import settings
+    from app.services.email import EmailDeliveryError
+
+    def fail(*args, **kwargs):
+        raise EmailDeliveryError("boom")
+
+    monkeypatch.setattr(settings, "smtp_user", "sender@example.com")
+    monkeypatch.setattr(settings, "smtp_password", "app-password")
+    monkeypatch.setattr(auth_module, "send_password_reset_email", fail)
+    user = make_user()
+    resp = client.post("/api/auth/forgot-password", json={"email": user["email"]})
+    assert resp.status_code == 503
+    assert _err(resp)["code"] == "email_delivery_failed"
+
+
 def test_change_password_revokes_sessions(client, make_user):
     user = make_user(password="Original123")
     resp = client.post(
