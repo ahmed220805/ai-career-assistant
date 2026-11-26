@@ -1,4 +1,4 @@
-"""Database bootstrap: create MySQL schema, tables and safe development seed data."""
+"""Database bootstrap: create schema, tables and safe development seed data."""
 from __future__ import annotations
 
 import io
@@ -88,7 +88,7 @@ def init_database() -> bool:
     except Exception as exc:
         logger.warning("Could not create tables: %s", exc)
         return False
-    if not settings.debug:
+    if not settings.debug and not settings.seed_demo_data:
         return True
     try:
         from app.core.security import hash_password

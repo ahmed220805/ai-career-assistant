@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -26,6 +27,8 @@ class Settings(BaseSettings):
         "ai_career_assistant?charset=utf8mb4"
     )
     auto_create_tables: bool = True
+    # Explicit opt-in for a public demo deployment; local DEBUG mode still seeds.
+    seed_demo_data: bool = False
 
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 7
@@ -39,6 +42,16 @@ class Settings(BaseSettings):
     llm_model: str = "gpt-4o-mini"
     llm_timeout_seconds: int = 25
 
+    @field_validator("database_url")
+    @classmethod
+    def normalize_database_url(cls, value: str) -> str:
+        """Use psycopg 3 for standard Postgres URLs (e.g. Neon)."""
+        if value.startswith("postgres://"):
+            return "postgresql+psycopg://" + value[len("postgres://"):]
+        if value.startswith("postgresql://"):
+            return "postgresql+psycopg://" + value[len("postgresql://"):]
+        return value
+
     @property
     def upload_path(self) -> Path:
         p = Path(self.upload_dir)
@@ -47,6 +60,10 @@ class Settings(BaseSettings):
     @property
     def is_mysql(self) -> bool:
         return self.database_url.startswith("mysql")
+
+    @property
+    def is_postgres(self) -> bool:
+        return self.database_url.startswith("postgresql")
 
 
 @lru_cache()

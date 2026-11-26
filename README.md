@@ -244,3 +244,31 @@ A formatted ~20-page MCA project report is available at:
 It follows the supplied CIRIS report format and includes the certificate,
 evaluation, declaration, acknowledgement, seven technical chapters, application
 screenshots, conclusion and references.
+
+---
+
+## 10. Free-tier deployment (Render + Neon)
+
+A `render.yaml` blueprint deploys both tiers on Render’s free plan:
+
+- **API:** Python/FastAPI web service, `backend/` root directory.
+- **Web:** Vite static site, `frontend/` root directory, built with
+  `VITE_API_URL` pointing at the API service hostname.
+- **Database:** Neon’s permanently free Postgres tier. Paste the Neon
+  connection string into the `DATABASE_URL` prompt when creating the blueprint.
+
+Steps:
+
+1. Create a Neon project and copy its pooled Postgres connection string.
+2. In Render, create a new **Blueprint** from this repository’s `main` branch.
+3. Provide the Neon `DATABASE_URL` when prompted. `SECRET_KEY` is generated
+   automatically and never appears in source control.
+4. Render builds and starts both services. The API creates the 20 tables on
+   first boot and seeds the public demo account because `SEED_DEMO_DATA=true`.
+
+Demo login (public deployment only): `demo@career.ai` / `Demo1234`.
+
+Free-tier caveats: Render web services sleep after inactivity, so the first
+request after a pause can take ~30–60 seconds. Uploaded files live on the
+service’s ephemeral filesystem and are lost on restart; the database is
+persistent. For production, use a paid always-on service and object storage.

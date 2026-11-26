@@ -1,6 +1,13 @@
 import axios from 'axios'
 
-const API_URL = import.meta.env.VITE_API_URL || '/api'
+// Accepts '/api', a full origin, a full /api URL, or a bare onrender.com hostname.
+const configuredApiUrl = import.meta.env.VITE_API_URL || '/api'
+const API_URL = (() => {
+  const value = configuredApiUrl.trim().replace(/\/+$/, '')
+  if (!value || value === '/api') return '/api'
+  const withProtocol = /^https?:\/\//i.test(value) ? value : `https://${value}`
+  return withProtocol.endsWith('/api') ? withProtocol : `${withProtocol}/api`
+})()
 
 const api = axios.create({
   baseURL: API_URL,
