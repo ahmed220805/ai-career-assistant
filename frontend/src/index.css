@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color: #171D38;
+  background: #F8F8FB;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { min-height: 100%; }
+body { margin: 0; background: #F8F8FB; }
+
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb { background: #D9D6E8; border-radius: 99px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+@layer components {
+  .card { @apply rounded-2xl border border-white bg-white shadow-card; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary-300 disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply btn bg-primary-500 text-white hover:bg-primary-600 hover:shadow-glow active:scale-[.98]; }
+  .btn-ghost { @apply btn bg-primary-50 text-primary-700 hover:bg-primary-100; }
+  .btn-outline { @apply btn border border-slate-200 bg-white text-ink hover:border-primary-300 hover:bg-primary-50; }
+  .input { @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-ink placeholder:text-slate-400 transition focus:border-primary-400 focus:outline-none focus:ring-4 focus:ring-primary-100; }
+  .label { @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500; }
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium; }
+}
+
+.gradient-text { @apply bg-gradient-to-r from-primary-600 via-primary-500 to-violetaccent bg-clip-text text-transparent; }
+.gradient-bg { background: linear-gradient(135deg, #6E4BF1 0%, #8E6EF5 100%); }
+.skeleton { position: relative; overflow: hidden; background: #EDEBF4; }
+.skeleton::after {
+  content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent);
+  animation: shimmer 1.6s infinite;
+}
+.recharts-default-tooltip { border-radius: 12px !important; }

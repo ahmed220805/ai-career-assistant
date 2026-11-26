@@ -1,0 +1,57 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=str(ROOT / ".env"),
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+    app_name: str = "AI Career Assistant"
+    environment: str = "development"
+    debug: bool = True
+    api_v1_prefix: str = "/api"
+    secret_key: str = "dev-only-secret-key-change-me-please-1234567890"
+    frontend_origin: str = "http://localhost:5173"
+
+    database_url: str = (
+        "mysql+pymysql://career_app:career_app_dev@localhost:3306/"
+        "ai_career_assistant?charset=utf8mb4"
+    )
+    auto_create_tables: bool = True
+
+    access_token_expire_minutes: int = 30
+    refresh_token_expire_days: int = 7
+
+    upload_dir: str = "./uploads"
+    max_upload_mb: int = 10
+
+    llm_provider: str = "local"
+    llm_api_key: str = ""
+    llm_base_url: str = "https://api.openai.com/v1"
+    llm_model: str = "gpt-4o-mini"
+    llm_timeout_seconds: int = 25
+
+    @property
+    def upload_path(self) -> Path:
+        p = Path(self.upload_dir)
+        return p if p.is_absolute() else ROOT / p
+
+    @property
+    def is_mysql(self) -> bool:
+        return self.database_url.startswith("mysql")
+
+
+@lru_cache()
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()

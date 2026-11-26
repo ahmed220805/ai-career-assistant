@@ -1,0 +1,30 @@
+from app.models.entities import (
+    ATSAnalysis,
+    ATSKeyword,
+    CareerRecommendation,
+    InterviewAnswer,
+    InterviewQuestion,
+    InterviewSession,
+    JobDescription,
+    LearningResource,
+    PasswordResetToken,
+    RefreshToken,
+    Resume,
+    ResumeEnhancement,
+    ResumeSection,
+    ResumeSkill,
+    RoadmapMilestone,
+    CareerRoadmap,
+    SkillGapAnalysis,
+    User,
+    UserActivityLog,
+    UserProfile,
+)
+
+__all__ = [
+    "ATSAnalysis", "ATSKeyword", "CareerRecommendation", "InterviewAnswer",
+    "InterviewQuestion", "InterviewSession", "JobDescription", "LearningResource",
+    "PasswordResetToken", "RefreshToken", "Resume", "ResumeEnhancement",
+    "ResumeSection", "ResumeSkill", "RoadmapMilestone", "CareerRoadmap",
+    "SkillGapAnalysis", "User", "UserActivityLog", "UserProfile",
+]

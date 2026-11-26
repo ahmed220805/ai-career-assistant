@@ -1,0 +1,25 @@
+.env
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+node_modules/
+dist/
+build/
+uploads/*
+!uploads/.gitkeep
+*.log
+.DS_Store
+.venv/
+venv/
+coverage/
+htmlcov/
+bandit-report.json
+pip-audit-report.txt
+
+# Local MySQL instance data and runtime files
+database/mysql/data/
+database/mysql/*.pid
+database/mysql/*.err
+database/mysql/*.log
