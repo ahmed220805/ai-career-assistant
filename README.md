@@ -271,20 +271,29 @@ Demo login (public deployment only): `demo@career.ai` / `Demo1234`.
 #### Password reset email
 
 The forgot-password flow sends a real, single-use 30-minute link to
-`FRONTEND_ORIGIN/reset-password`. Configure these environment variables on the
-**API** service (Gmail defaults are already set):
+`FRONTEND_ORIGIN/reset-password`.
+
+**Important:** Render free web services block outbound SMTP ports `25`, `465`
+and `587`, so Gmail SMTP only works locally. On the free deployment use Brevo's
+HTTPS API instead:
+
+1. Create a free Brevo account at <https://www.brevo.com> (300 emails/day).
+2. Verify your sender address under **Senders & Domains → Single Senders**.
+3. Create an API key under **API Keys**.
+4. Set these on the **API** service in Render:
 
 | Variable | Value |
 | --- | --- |
-| `SMTP_USER` | Sender Gmail address |
-| `SMTP_PASSWORD` | 16-character Gmail **App Password** (not the account password) |
-| `SMTP_FROM_EMAIL` | Usually the same as `SMTP_USER` |
+| `EMAIL_PROVIDER` | `brevo` |
+| `BREVO_API_KEY` | Your Brevo API key |
+| `EMAIL_FROM_EMAIL` | The verified sender address |
+| `EMAIL_FROM_NAME` | `AI Career Assistant` |
 | `FRONTEND_ORIGIN` | Must match the deployed frontend origin used in the link |
 
-Enable 2-Step Verification, then create an App Password at
-<https://myaccount.google.com/apppasswords>. With `DEBUG=false`, an
-unconfigured SMTP returns a clear `503 email_not_configured` instead of
-falsely claiming that a message was sent.
+Local development can still use the default `EMAIL_PROVIDER=smtp` with
+`SMTP_USER`, `SMTP_PASSWORD` (16-character Gmail App Password) and
+`SMTP_FROM_EMAIL`. With `DEBUG=false`, an unconfigured provider returns a clear
+`503 email_not_configured` instead of falsely claiming that a message was sent.
 
 ### Live deployment
 

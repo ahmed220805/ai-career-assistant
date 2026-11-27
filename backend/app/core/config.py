@@ -52,8 +52,18 @@ class Settings(BaseSettings):
     smtp_use_tls: bool = True
     smtp_use_ssl: bool = False
 
+    # HTTPS email API for hosts (e.g. Render free) that block SMTP ports.
+    # "brevo" sends over https://api.brevo.com/v3/smtp/email (port 443).
+    email_provider: str = "smtp"
+    brevo_api_key: str = ""
+    email_from_email: str = ""
+    email_from_name: str = "AI Career Assistant"
+
     @property
     def email_configured(self) -> bool:
+        if self.email_provider.lower() == "brevo":
+            sender = self.email_from_email or self.smtp_from_email or self.smtp_user
+            return bool(self.brevo_api_key and sender)
         return bool(self.smtp_user and self.smtp_password)
 
     @field_validator("database_url")
